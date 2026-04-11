@@ -1,5 +1,5 @@
 {
-  "name": "Insurance Settlement URL Extractor",
+  "name": "경영공시자료 URL 추출기",
   "description": "Extracts settlement report download URLs from Life and General Insurance Association websites.",
   "requestFramePermissions": []
 }
