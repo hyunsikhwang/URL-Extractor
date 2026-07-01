@@ -16,12 +16,15 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [scrapeType, setScrapeType] = useState<"settlement" | "quarter">("settlement");
+  const [year, setYear] = useState<string>("2026");
+  const [quarter, setQuarter] = useState<string>("01");
 
   const fetchData = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/scrape");
+      const response = await fetch(`/api/scrape?type=${scrapeType}&year=${year}&quarter=${quarter}`);
       if (!response.ok) throw new Error("Failed to fetch data");
       const result: ScrapedItem[] = await response.json();
       setData(result);
@@ -140,7 +143,7 @@ export default function App() {
               <ShieldCheck size={24} />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight">보험사 결산 공시 URL 추출기</h1>
+              <h1 className="text-xl font-bold tracking-tight">보험사 결산/분반기 공시 URL 추출기</h1>
               <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">데이터 인텔리전스 포털</p>
             </div>
           </div>
@@ -156,10 +159,64 @@ export default function App() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+
+            {/* Scrape Type Segment Selector */}
+            <div className="flex bg-gray-100 p-1 rounded-lg border border-gray-200 gap-1">
+              <button
+                type="button"
+                onClick={() => setScrapeType("settlement")}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                  scrapeType === "settlement"
+                    ? "bg-white text-blue-600 shadow-sm"
+                    : "text-gray-500 hover:text-gray-800"
+                }`}
+              >
+                연도말 (결산)
+              </button>
+              <button
+                type="button"
+                onClick={() => setScrapeType("quarter")}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                  scrapeType === "quarter"
+                    ? "bg-white text-blue-600 shadow-sm"
+                    : "text-gray-500 hover:text-gray-800"
+                }`}
+              >
+                분/반기
+              </button>
+            </div>
+
+            {/* Year & Quarter Dropdown (Conditionally shown for Quarter/Half-yearly) */}
+            {scrapeType === "quarter" && (
+              <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-lg border border-gray-200">
+                <select
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  className="bg-white border border-gray-200 rounded px-2 py-1 text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
+                >
+                  <option value="2026">2026년</option>
+                  <option value="2025">2025년</option>
+                  <option value="2024">2024년</option>
+                  <option value="2023">2023년</option>
+                  <option value="2022">2022년</option>
+                </select>
+                <select
+                  value={quarter}
+                  onChange={(e) => setQuarter(e.target.value)}
+                  className="bg-white border border-gray-200 rounded px-2 py-1 text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
+                >
+                  <option value="01">1분기 (01)</option>
+                  <option value="02">2분기 (02)</option>
+                  <option value="03">3분기 (03)</option>
+                  <option value="04">4분기 (04)</option>
+                </select>
+              </div>
+            )}
+
             <button 
               onClick={fetchData}
               disabled={loading}
-              className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 hover:border-blue-500 hover:text-blue-600 rounded-lg transition-all text-sm font-semibold disabled:opacity-50 shadow-sm"
+              className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 hover:border-blue-500 hover:text-blue-600 rounded-lg transition-all text-sm font-semibold disabled:opacity-50 shadow-sm cursor-pointer"
             >
               <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
               {loading ? "추출 중..." : "데이터 추출 시작"}
@@ -321,7 +378,7 @@ export default function App() {
                 <FileText size={32} className="text-gray-300" />
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-1">추출된 데이터가 없습니다</h3>
-              <p className="text-sm text-gray-500 max-w-md mb-6">"데이터 추출 시작" 버튼을 클릭하여 보험협회 공시실에서 결산 URL을 가져오세요.</p>
+              <p className="text-sm text-gray-500 max-w-md mb-6">"데이터 추출 시작" 버튼을 클릭하여 보험협회 공시실에서 공시 URL을 가져오세요.</p>
               <button 
                 onClick={fetchData}
                 className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-100 text-sm"

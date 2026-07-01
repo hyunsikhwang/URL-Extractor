@@ -17,7 +17,7 @@ const httpsAgent = new https.Agent({
   rejectUnauthorized: false,
 });
 
-async function getLifeInsuranceUrls() {
+async function getLifeInsuranceUrls(type: string = "settlement") {
   const targetUrl = "https://pub.insure.or.kr/mngtDis/mngtDis/list.do";
   const baseUrl = "https://pub.insure.or.kr";
   
@@ -37,13 +37,44 @@ async function getLifeInsuranceUrls() {
     const table = $('.summary_table');
     if (!table.length) return [];
 
+    let targetColIndex = 4; // Default is cells[4] ("결산")
+    let categoryName = "결산";
+
+    if (type === "quarter") {
+      // Find the latest quarter with valid links across the table:
+      // 3분기 is index 3, 2분기 is index 2, 1분기 is index 1
+      let hasCol3 = false;
+      let hasCol2 = false;
+      let hasCol1 = false;
+
+      table.find('tr').each((_, row) => {
+        const cells = $(row).find('td');
+        if (cells.length >= 5) {
+          if ($(cells[3]).find('a').attr('onclick')?.includes('fn_fileDown')) hasCol3 = true;
+          if ($(cells[2]).find('a').attr('onclick')?.includes('fn_fileDown')) hasCol2 = true;
+          if ($(cells[1]).find('a').attr('onclick')?.includes('fn_fileDown')) hasCol1 = true;
+        }
+      });
+
+      if (hasCol3) {
+        targetColIndex = 3;
+        categoryName = "3분기";
+      } else if (hasCol2) {
+        targetColIndex = 2;
+        categoryName = "2분기";
+      } else {
+        targetColIndex = 1;
+        categoryName = "1분기";
+      }
+    }
+
     const extractedData: any[] = [];
     table.find('tr').each((_, row) => {
       const cells = $(row).find('td');
       if (cells.length >= 5) {
         const companyName = $(cells[0]).text().trim();
-        const settlementCell = $(cells[4]);
-        const linkTag = settlementCell.find('a');
+        const targetCell = $(cells[targetColIndex]);
+        const linkTag = targetCell.find('a');
         
         const onclickVal = linkTag.attr('onclick');
         if (onclickVal) {
@@ -55,7 +86,7 @@ async function getLifeInsuranceUrls() {
             
             extractedData.push({
               Association: "Life",
-              Category: "Settlement",
+              Category: categoryName,
               Company: companyName,
               URL: requestUrl
             });
@@ -70,8 +101,10 @@ async function getLifeInsuranceUrls() {
   }
 }
 
-async function getGeneralInsuranceUrls() {
-  const targetUrl = "https://kpub.knia.or.kr/managementDisc/regularly/regularlyDisclosure.do";
+async function getGeneralInsuranceUrls(type: string = "settlement", year: string = "2026", quarter: string = "01") {
+  const targetUrl = type === "quarter"
+    ? `https://kpub.knia.or.kr/managementDisc/temp/tempDisclosure.do?BASE_YEAR=${year}&BASE_QT=${quarter}`
+    : "https://kpub.knia.or.kr/managementDisc/regularly/regularlyDisclosure.do";
   const baseUrl = "https://kpub.knia.or.kr";
   
   const headers = {
@@ -92,23 +125,26 @@ async function getGeneralInsuranceUrls() {
 
   for (const [tabType, tabName] of Object.entries(tabs)) {
     try {
-      const response = await axios.post(targetUrl, `tabType=${tabType}`, {
+      const postData = type === "quarter"
+        ? `tabType=${tabType}&BASE_YEAR=${year}&BASE_QT=${quarter}`
+        : `tabType=${tabType}`;
+
+      const response = await axios.post(targetUrl, postData, {
         headers,
         httpsAgent,
         timeout: 15000
       });
       
       const $ = cheerio.load(response.data);
-      let table = $('table.table-type01');
-      if (!table.length) {
-        table = $('table').filter((_, el) => {
-          const summary = $(el).attr('summary');
-          return !!(summary && summary.includes(tabName));
-        }).first();
-        if (!table.length) table = $('table').first();
+      let table;
+      if (type === "quarter") {
+        const tableIndex = parseInt(tabType, 10);
+        table = $('table').eq(tableIndex);
+      } else {
+        table = $('table').first();
       }
       
-      if (!table.length) continue;
+      if (!table || !table.length) continue;
 
       const tbody = table.find('tbody');
       const rows = tbody.length ? tbody.find('tr') : table.find('tr').slice(1);
@@ -136,7 +172,7 @@ async function getGeneralInsuranceUrls() {
               const fullUrl = href.startsWith('/') ? baseUrl + href : href;
               allGeneralData.push({
                 Association: "General",
-                Category: tabName,
+                Category: type === "quarter" ? `분/반기 [${year}년 ${quarter}분기] (${tabName})` : `결산 (${tabName})`,
                 Company: companyName,
                 URL: fullUrl
               });
@@ -153,10 +189,13 @@ async function getGeneralInsuranceUrls() {
 }
 
 app.get("/api/scrape", async (req, res) => {
+  const type = (req.query.type as string) || "settlement";
+  const year = (req.query.year as string) || "2026";
+  const quarter = (req.query.quarter as string) || "01";
   try {
     const [lifeResults, generalResults] = await Promise.all([
-      getLifeInsuranceUrls(),
-      getGeneralInsuranceUrls()
+      getLifeInsuranceUrls(type),
+      getGeneralInsuranceUrls(type, year, quarter)
     ]);
     res.json([...lifeResults, ...generalResults]);
   } catch (error) {
