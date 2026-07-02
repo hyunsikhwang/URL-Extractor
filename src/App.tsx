@@ -160,59 +160,6 @@ export default function App() {
               />
             </div>
 
-            {/* Scrape Type Segment Selector */}
-            <div className="flex bg-gray-100 p-1 rounded-lg border border-gray-200 gap-1">
-              <button
-                type="button"
-                onClick={() => setScrapeType("settlement")}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-                  scrapeType === "settlement"
-                    ? "bg-white text-blue-600 shadow-sm"
-                    : "text-gray-500 hover:text-gray-800"
-                }`}
-              >
-                연도말 (결산)
-              </button>
-              <button
-                type="button"
-                onClick={() => setScrapeType("quarter")}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-                  scrapeType === "quarter"
-                    ? "bg-white text-blue-600 shadow-sm"
-                    : "text-gray-500 hover:text-gray-800"
-                }`}
-              >
-                분/반기
-              </button>
-            </div>
-
-            {/* Year & Quarter Dropdown (Conditionally shown for Quarter/Half-yearly) */}
-            {scrapeType === "quarter" && (
-              <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-lg border border-gray-200">
-                <select
-                  value={year}
-                  onChange={(e) => setYear(e.target.value)}
-                  className="bg-white border border-gray-200 rounded px-2 py-1 text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
-                >
-                  <option value="2026">2026년</option>
-                  <option value="2025">2025년</option>
-                  <option value="2024">2024년</option>
-                  <option value="2023">2023년</option>
-                  <option value="2022">2022년</option>
-                </select>
-                <select
-                  value={quarter}
-                  onChange={(e) => setQuarter(e.target.value)}
-                  className="bg-white border border-gray-200 rounded px-2 py-1 text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
-                >
-                  <option value="01">1분기 (01)</option>
-                  <option value="02">2분기 (02)</option>
-                  <option value="03">3분기 (03)</option>
-                  <option value="04">4분기 (04)</option>
-                </select>
-              </div>
-            )}
-
             <button 
               onClick={fetchData}
               disabled={loading}
@@ -248,6 +195,68 @@ export default function App() {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-6">
+        {/* Scrape Target Options / Settings Board */}
+        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-sm font-bold text-gray-800">추출 설정</h2>
+            <p className="text-xs text-gray-500">수집하고자 하는 공시 유형(연도말 결산 또는 분/반기)과 시점을 선택해 주세요.</p>
+          </div>
+          <div className="flex items-center gap-3 flex-wrap">
+            {/* Scrape Type Segment Selector */}
+            <div className="flex bg-gray-100 p-1 rounded-lg border border-gray-200 gap-1">
+              <button
+                type="button"
+                onClick={() => setScrapeType("settlement")}
+                className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                  scrapeType === "settlement"
+                    ? "bg-white text-blue-600 shadow-sm border border-gray-200/50"
+                    : "text-gray-500 hover:text-gray-800"
+                }`}
+              >
+                연도말 (결산)
+              </button>
+              <button
+                type="button"
+                onClick={() => setScrapeType("quarter")}
+                className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                  scrapeType === "quarter"
+                    ? "bg-white text-blue-600 shadow-sm border border-gray-200/50"
+                    : "text-gray-500 hover:text-gray-800"
+                }`}
+              >
+                분/반기
+              </button>
+            </div>
+
+            {/* Year & Quarter Dropdown (Conditionally shown for Quarter/Half-yearly) */}
+            {scrapeType === "quarter" && (
+              <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-lg border border-gray-200 animate-fade-in">
+                <select
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  className="bg-white border border-gray-200 rounded px-2.5 py-1 text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
+                >
+                  <option value="2026">2026년</option>
+                  <option value="2025">2025년</option>
+                  <option value="2024">2024년</option>
+                  <option value="2023">2023년</option>
+                  <option value="2022">2022년</option>
+                </select>
+                <select
+                  value={quarter}
+                  onChange={(e) => setQuarter(e.target.value)}
+                  className="bg-white border border-gray-200 rounded px-2.5 py-1 text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
+                >
+                  <option value="01">1분기 (01)</option>
+                  <option value="02">2분기 (02)</option>
+                  <option value="03">3분기 (03)</option>
+                  <option value="04">4분기 (04)</option>
+                </select>
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           <StatCard 
